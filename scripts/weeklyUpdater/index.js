@@ -12,6 +12,7 @@ export async function weeklyUpdateFunds() {
 
   const BATCH_SIZE = 50;
   let updatedCount = 0;
+  let skippedCount = 0;
   let failedCount = 0;
 
   for (let i = 0; i < allFunds.length; i += BATCH_SIZE) {
@@ -21,6 +22,12 @@ export async function weeklyUpdateFunds() {
       try {
         // call 50 api's in parallel
         const fundData = await fetchFullFundData(code);
+
+        if (!fundData) {
+          skippedCount++;
+          console.warn(`⚠️ Skipping ${code}: no fund data returned`);
+          return;
+        }
 
         // update database
         const mappedData = mapFullDataToDatabase(fundData);
@@ -43,6 +50,7 @@ export async function weeklyUpdateFunds() {
   // Log summary & exit
   console.log(" ------------- Summary------------- ");
   console.log(`✅ Updated: ${updatedCount} / ${allFunds.length} funds`);
+  console.log(`⚠️ Skipped: ${skippedCount} funds`);
   console.log(`❌ Failed: ${failedCount} funds`);
 
   await db.$disconnect();
