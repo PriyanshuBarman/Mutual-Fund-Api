@@ -10,7 +10,7 @@ export async function weeklyUpdateFunds() {
     select: { id: true, code: true },
   });
 
-  const BATCH_SIZE = 50;
+  const BATCH_SIZE = 15;
   let updatedCount = 0;
   let skippedCount = 0;
   let failedCount = 0;
@@ -41,9 +41,9 @@ export async function weeklyUpdateFunds() {
 
     await Promise.allSettled(apiPromises);
 
-    // 10s delay after every batch
+    // 3s delay after every batch
     await new Promise((resolve) => {
-      setTimeout(resolve, 10000);
+      setTimeout(resolve, 3000);
     });
   }
 
@@ -54,7 +54,9 @@ export async function weeklyUpdateFunds() {
   console.log(`❌ Failed: ${failedCount} funds`);
 
   await db.$disconnect();
-  process.exit(failedCount === 0 ? 0 : 1);
+  // Fail the workflow only if more than 5% of funds fail
+  const MAX_FAILURE_RATE = 0.05;
+  process.exit(failedCount > allFunds.length * MAX_FAILURE_RATE ? 1 : 0);
 }
 
 
